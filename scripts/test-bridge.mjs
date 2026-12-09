@@ -47,6 +47,19 @@ const sessions = [
     origin: 'subagent',
     parentSessionId: 'sess-alpha',
   },
+  {
+    sessionId: 'sess-archived',
+    updatedAt: 1_700_000_500_000,
+    running: false,
+    blank: false,
+    agentAvailable: false,
+    cwd: 'C:\\work\\alpha',
+  },
+]
+
+const workspaces = [
+  { id: 'ws-alpha', title: 'alpha 项目', path: 'C:\\work\\alpha', sessionIds: ['sess-archived', 'sess-alpha'] },
+  { id: 'ws-beta', title: 'beta 项目', path: 'C:\\work\\beta', sessionIds: ['sess-beta'] },
 ]
 
 const alphaEvents = [
@@ -100,8 +113,17 @@ const cleanups = []
 const ctx = {
   get(name) {
     if (name === 'sessionController') return controller
+    if (name === 'workspaceRegistry') {
+      return {
+        list: () => workspaces,
+        get archivedSessionIds() {
+          return ['sess-archived']
+        },
+      }
+    }
     if (name === 'webServer') {
       return {
+        getOrigin: () => 'http://127.0.0.1:9256',
         register(spec) {
           const key = `${spec.kind}:${spec.path}`
           if (routes.has(key)) throw new Error(`duplicate route ${key}`)
@@ -109,6 +131,9 @@ const ctx = {
           return () => routes.delete(key)
         },
       }
+    }
+    if (name === 'connection') {
+      return { authenticatedUrl: (base) => `${base}/?token=TEST` }
     }
     return undefined
   },
@@ -210,7 +235,11 @@ const listJson = await listResponse.json()
 const ids = (listJson.sessions || []).map(row => row.id)
 check('过滤草稿会话', !ids.includes('sess-blank'), ids)
 check('过滤 subagent 子会话', !ids.includes('sess-child'), ids)
+check('过滤归档会话', !ids.includes('sess-archived'), ids)
 check('按更新时间倒序', ids[0] === 'sess-alpha', ids)
+check('带回工作区分组', Array.isArray(listJson.workspaces) && listJson.workspaces.length === 2, listJson.workspaces)
+check('工作区保留手动顺序（含归档 id，由前端按可见集合过滤）', listJson.workspaces?.[0]?.sessionIds?.[1] === 'sess-alpha', listJson.workspaces?.[0])
+check('带回归档集合', Array.isArray(listJson.archived) && listJson.archived[0] === 'sess-archived', listJson.archived)
 const alpha = (listJson.sessions || []).find(row => row.id === 'sess-alpha')
 const beta = (listJson.sessions || []).find(row => row.id === 'sess-beta')
 check('列表行标题来自投影提示', alpha?.title === '把构建脚本修好', alpha?.title)
@@ -299,6 +328,13 @@ const relayDeadPeer = await callRoute('/api/dsh-peerlink.relay', 'POST', {
   path: '/peerlink/v1/sessions',
 })
 check('relay 对不可达目标返回错误', relayDeadPeer.status === 200 && relayDeadPeer.json?.ok === false, relayDeadPeer.json)
+
+console.log('== 嵌入界面地址 ==')
+const ui = await fetch(`${base}/ui`, { headers: { 'x-peerlink-token': token } })
+const uiJson = await ui.json()
+check('ui 端点可达', ui.status === 200 && uiJson.ok === true, uiJson)
+check('回环监听时标记不可达', uiJson.reachable === false && uiJson.reason === 'loopback-only', uiJson)
+check('带鉴权 URL', typeof uiJson.url === 'string' && uiJson.url.includes('token=TEST'), uiJson.url)
 
 console.log('== 诊断 ==')
 const diagnose = await callRoute('/api/dsh-peerlink.diagnose', 'GET')
