@@ -15,26 +15,36 @@ DSH 联机插件：把 ZeroTier / 局域网上的其它 DSH 加进本机左侧�
 插件管理器里「添加插件」，填 GitHub 规格：
 
 ```
-github:simonartt/dsh-peerlink
-```
-
-或固定版本（推荐，便于回滚）：
-
-```
-github:simonartt/dsh-peerlink#v0.1.0
+github:simonartt/dsh-peerlink#v0.1.1
 ```
 
 装完刷新页面；Host 半边通过 HMR 重新组合生效，不用重启。
 
+**网络前提**：插件管理器在安装前会对 `github.com` 做一次 5 秒连通性探测，这一步走 DSH 自己的
+`fetch`，只认**启动环境**里的标准代理变量（`dsh-http-proxy` 在进程启动时解析一次）。所以需要代理才能
+访问 GitHub 的机器，请在**启动 DSH 之前**设置：
+
+```powershell
+$env:HTTPS_PROXY = "http://127.0.0.1:7890"
+```
+
+再打开 DSH。git 自身的抓取另外需要（本机已配置）：
+
+```
+git config --global http.https://github.com.proxy "http://127.0.0.1:7890"
+```
+
+两条都不方便时的兜底：把本仓库 zip 下来解压，用「添加插件 → 本地目录」安装同一个目录。
+
 ## 更新
 
-仓库推送新代码后，另一端按「固定 commit 安装」的语义**不会自动跟着变**，需要：
+仓库是 git 依赖，装的时候按 commit 锁定，所以推送新代码后另一端**不会**自己变：
 
-1. 插件页把 `dsh-peerlink` 卸载；
-2. 再用 `github:simonartt/dsh-peerlink#<新 tag 或新 commit>` 装一次；
+1. 插件页卸载 `dsh-peerlink`；
+2. 用新 tag 再装一次，例如 `github:simonartt/dsh-peerlink#v0.1.2`；
 3. 刷新页面。
 
-想一直跟 `main`，就用 `github:simonartt/dsh-peerlink#main` 安装，但每次更新仍要重复上面两步。
+只想跟 `main`（每次都取最新提交）就用 `github:simonartt/dsh-peerlink#main`，更新步骤同上。
 
 ## 使用
 
@@ -51,3 +61,16 @@ node scripts/test-bridge.mjs
 ```
 
 覆盖令牌鉴权、会话过滤、增量 transcript、prompt/cancel、同源 relay 回环、诊断与释放清理。
+
+## 发版流程（维护者）
+
+```bash
+# 1. 改代码；同步改 package.json 的 version 与 lib/index.js 里的 VERSION
+node --check client.js; node --check lib/index.js
+node scripts/test-bridge.mjs
+# 2. 提交并打标签
+git add -A; git commit -m "dsh-peerlink X.Y.Z: <改动摘要>"
+git tag -a vX.Y.Z -m "<说明>"; git push origin main; git push origin vX.Y.Z
+```
+
+另一端按上面的「更新」三步即可升到新 tag。
