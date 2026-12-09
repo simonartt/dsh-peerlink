@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH peer link",
+    "description": "Add other DSH machines (ZeroTier or LAN) to a Peer link panel, list their sessions, and continue them from here.",
+    "detail": "docs/DETAIL.md"
+  }
+}

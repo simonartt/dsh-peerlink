@@ -1,0 +1,26 @@
+# dsh-peerlink bundle patch
+#
+# 一个 Host 插件（联机网桥 HTTP 服务 + 同源路由）+ 一个 Client 插件（左侧联机区面板）。
+# 所有字段都可以在 $DSH_HOME/profiles/<profile>/cordis.patch.yml 里按 id 覆盖：
+#
+#   - id: dsh-peerlink
+#     name: dsh-peerlink
+#     config:
+#       port: 9477
+#       token: '固定令牌（留空则自动生成并保存到 $DSH_HOME/dsh-peerlink/state.json）'
+#
+- insert:
+    - id: dsh-peerlink
+      name: 'dsh-peerlink'
+      config:
+        # 网桥是否启动；关闭后本机不再对其它 DSH 提供联机入口
+        enabled: true
+        # 监听地址：0.0.0.0 表示所有网卡（含 ZeroTier 虚拟网卡）；只想暴露给 ZeroTier 时
+        # 可以填本机 ZeroTier IP，或填 127.0.0.1 只接受本机访问
+        host: '0.0.0.0'
+        # 监听端口；对面添加本机时需要填同一个端口
+        port: 9477
+        # 共享令牌。留空时首次启动自动生成 32 字节随机令牌并持久化
+        token: ''
+        # 本机在联机区里的显示名；留空时用主机名
+        displayName: ''

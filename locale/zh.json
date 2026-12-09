@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH 联机",
+    "description": "把 ZeroTier/局域网上的其它 DSH 加进左侧「联机区」，同步会话列表并在本机继续对话。",
+    "detail": "docs/DETAIL.md"
+  }
+}
